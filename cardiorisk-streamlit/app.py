@@ -71,9 +71,19 @@ st.caption(f"On the test set at this threshold: sensitivity {m['sensitivity (rec
 st.subheader("Why this prediction? (SHAP)")
 predict = lambda A: model.predict_proba(pd.DataFrame(A, columns=features))[:, 1]
 explainer = shap.PermutationExplainer(predict, shap.maskers.Independent(saved["background"]), seed=0)
-explanation = explainer(X)
-explanation.feature_names = [NAMES[f] for f in features]
-fig = plt.figure()
-shap.plots.waterfall(explanation[0], max_display=11, show=False)
+values = explainer(X).values[0]                                    # one SHAP value per feature
+
+contrib = pd.DataFrame({"feature": [NAMES[f] for f in features],
+                        "value": [str(patient[f]) for f in features],
+                        "shap": values})
+contrib = contrib.reindex(contrib["shap"].abs().sort_values().index)  # biggest effect at the top
+
+fig, ax = plt.subplots(figsize=(8, 5))
+colors = ["#c0392b" if v > 0 else "#2471a3" for v in contrib["shap"]]
+ax.barh(contrib["feature"] + " = " + contrib["value"], contrib["shap"] * 100, color=colors)
+ax.axvline(0, color="black", linewidth=0.8)
+ax.set_xlabel("Effect on the risk (percentage points)")
+ax.spines[["top", "right"]].set_visible(False)
+fig.tight_layout()
 st.pyplot(fig)
-st.caption("Red bars push the risk up, blue bars push it down, starting from the average risk.")
+st.caption("Red bars push the risk up, blue bars push it down.")
