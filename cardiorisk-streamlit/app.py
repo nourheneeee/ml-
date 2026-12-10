@@ -20,8 +20,7 @@ NAMES = {"age": "Age (years)", "sex": "Sex", "chest_pain_type": "Chest pain type
          "oldpeak": "ST depression - oldpeak (mm)", "st_slope": "ST slope"}
 
 st.set_page_config(page_title="CardioRisk", page_icon="❤️", layout="wide")
-saved = st.cache_resource(joblib.load)("models/heart_d1_final.joblib")
-model, threshold, features = saved["model"], saved["threshold"], saved["features"]
+saved = st.cache_resource(joblib.load)(str(__import__("pathlib").Path(__file__).parent / "models" / "heart_d1_final.joblib"))model, threshold, features = saved["model"], saved["threshold"], saved["features"]
 
 st.title("❤️ CardioRisk – heart-disease screening (demo)")
 st.caption(f"Model: {saved['name']}, trained on 734 patients from 5 hospitals (D1 training set). "
