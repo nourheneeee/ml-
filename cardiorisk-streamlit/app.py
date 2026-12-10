@@ -5,13 +5,20 @@ Run:   streamlit run app.py
 Needs: models/heart_d1_final.joblib (created by the notebook, section 7.5)
 Educational prototype only - NOT a medical device.
 """
+import sys
+from pathlib import Path
+
 import joblib
 import matplotlib.pyplot as plt
 import pandas as pd
 import shap
 import streamlit as st
 
-import heart_ensembles  # noqa: F401  (needed to load the custom model classes)
+HERE = Path(__file__).resolve().parent          # folder of this file (works on Streamlit Cloud)
+sys.path.insert(0, str(HERE))
+import heart_ensembles  # noqa: E402,F401  (needed to load the custom model classes)
+
+MODEL_PATH = HERE / "models" / "heart_d1_final.joblib"
 
 NAMES = {"age": "Age (years)", "sex": "Sex", "chest_pain_type": "Chest pain type",
          "resting_bp": "Resting blood pressure (mmHg)", "cholesterol": "Cholesterol (mg/dl)",
@@ -20,7 +27,15 @@ NAMES = {"age": "Age (years)", "sex": "Sex", "chest_pain_type": "Chest pain type
          "oldpeak": "ST depression - oldpeak (mm)", "st_slope": "ST slope"}
 
 st.set_page_config(page_title="CardioRisk", page_icon="❤️", layout="wide")
-saved = st.cache_resource(joblib.load)(str(__import__("pathlib").Path(__file__).parent / "models" / "heart_d1_final.joblib"))model, threshold, features = saved["model"], saved["threshold"], saved["features"]
+
+
+@st.cache_resource
+def load_model(path):
+    return joblib.load(path)
+
+
+saved = load_model(str(MODEL_PATH))
+model, threshold, features = saved["model"], saved["threshold"], saved["features"]
 
 st.title("❤️ CardioRisk – heart-disease screening (demo)")
 st.caption(f"Model: {saved['name']}, trained on 734 patients from 5 hospitals (D1 training set). "
